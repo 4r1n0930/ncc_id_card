@@ -6,15 +6,15 @@ import {
   regimentalKey,
   validateCadetInput,
   type CadetSeedInput,
-} from './shared/cadet.ts';
-import { accessKey, decryptAccessCode, encryptAccessCode } from './accessCode.ts';
+} from './shared/cadet.js';
+import { accessKey, decryptAccessCode, encryptAccessCode } from './accessCode.js';
 import {
   cadetsCollection,
   closeMongo,
   connectToMongo,
   makeCadetDocument,
   toCadetRecord,
-} from './db.ts';
+} from './db.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST?.trim() || '127.0.0.1';

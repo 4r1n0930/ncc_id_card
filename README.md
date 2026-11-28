@@ -30,6 +30,22 @@ cp backend/.env.example backend/.env
 
 See `frontend/README.md` and `backend/README.md` for the variables.
 
+## Build commands
+
+```bash
+npm run build            # frontend + backend
+npm run build:frontend   # frontend/dist
+npm run build:backend    # backend/dist
+npm run build:all        # alias for both
+```
+
+Inside each package:
+
+```bash
+cd frontend && npm run build
+cd ../backend && npm run build
+```
+
 ## Root convenience scripts
 
 ```bash
@@ -38,15 +54,13 @@ npm run dev:frontend # frontend only
 npm run dev:server   # API only
 npm run lint
 npm run typecheck
-npm run build
+npm run start        # compiled backend
 ```
-
-You can also run commands directly inside `frontend/` or `backend/`.
 
 ## Deployment
 
 - Frontend: deploy the `frontend/` folder; build with `npm run build`, output `frontend/dist`.
-- Backend: deploy the `backend/` folder; start with `npm run start`.
+- Backend: deploy the `backend/` folder; build with `npm run build`, start with `npm run start`, output `backend/dist`.
 - For separate hosts, set `VITE_API_URL=https://<api-host>/api` on the frontend and `CLIENT_ORIGIN=https://<frontend-host>` on the API.
 - Camera QR scanning requires HTTPS or localhost.
 

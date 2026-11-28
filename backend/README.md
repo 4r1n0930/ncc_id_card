@@ -30,7 +30,12 @@ Keep `QR_SECRET_KEY` stable; changing it invalidates every QR already issued. Us
 npm run dev
 npm run lint
 npm run typecheck
+npm run build
 npm run start
 ```
+
+- `npm run build` compiles TypeScript into `dist/`.
+- `npm run start` runs the compiled `dist/index.js`; run `npm run build` first.
+- `npm run start:dev` runs TypeScript directly without building.
 
 `shared/cadet.ts` is a local copy of the cadet types and validation used by the API.
