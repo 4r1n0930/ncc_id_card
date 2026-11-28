@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { BLOOD_GROUPS, RANKS } from '../../shared/cadet';
+import { BLOOD_GROUPS, RANKS } from '../shared/cadet';
 import { addCadet, getAccessCode } from '../lib/db';
 import { checkFormPassword, isFormPasswordConfigured } from '../lib/formPassword';
 import { toCadetModel } from '../models/cadet';

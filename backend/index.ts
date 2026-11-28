@@ -6,7 +6,7 @@ import {
   regimentalKey,
   validateCadetInput,
   type CadetSeedInput,
-} from '../shared/cadet.ts';
+} from './shared/cadet.ts';
 import { accessKey, decryptAccessCode, encryptAccessCode } from './accessCode.ts';
 import {
   cadetsCollection,

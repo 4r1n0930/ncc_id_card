@@ -1,0 +1,35 @@
+# NCC ID Card Frontend
+
+React + Vite app for the NCC ID card system. This folder is standalone and can be deployed by itself.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Configure `.env`:
+
+```bash
+VITE_FORM_PASSWORD=your-strong-password
+VITE_API_URL=/api
+API_PROXY_TARGET=http://127.0.0.1:8787
+```
+
+`VITE_*` variables are embedded in the client bundle. `VITE_FORM_PASSWORD` is a UI gate only, not server-side authentication.
+
+For separate production hosting, set `VITE_API_URL=https://<api-host>/api` before building.
+
+## Commands
+
+```bash
+npm run dev
+npm run lint
+npm run typecheck
+npm run build
+```
+
+`npm run build` outputs `dist/`. Camera QR scanning requires HTTPS or localhost.
+
+`src/shared/cadet.ts` is a local copy of the cadet types and validation used by the frontend.

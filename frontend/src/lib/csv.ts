@@ -1,4 +1,4 @@
-import { BLOOD_GROUPS, RANKS } from '../../shared/cadet';
+import { BLOOD_GROUPS, RANKS } from '../shared/cadet';
 import type { CadetSeedInput } from '../types/cadet';
 
 export const CSV_HEADERS = [

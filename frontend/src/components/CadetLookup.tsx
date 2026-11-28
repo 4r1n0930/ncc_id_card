@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { regimentalKey } from '../../shared/cadet';
+import { regimentalKey } from '../shared/cadet';
 import { deleteCadet, updateCadet } from '../lib/db';
 import { fromCadetRecord, type CadetModel } from '../models/cadet';
 import type { CadetRecord } from '../types/cadet';

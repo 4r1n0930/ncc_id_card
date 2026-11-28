@@ -1,6 +1,6 @@
-import type { CadetSeedInput } from '../../shared/cadet';
+import type { CadetSeedInput } from '../shared/cadet';
 
-export type { CadetRecord, CadetSeedInput } from '../../shared/cadet';
+export type { CadetRecord, CadetSeedInput } from '../shared/cadet';
 
 export interface CadetFormData extends Omit<CadetSeedInput, 'photoName'> {
   photograph: File | null;

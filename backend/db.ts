@@ -1,5 +1,5 @@
 import { MongoClient, type Collection, type WithId } from 'mongodb';
-import { regimentalKey, type CadetRecord, type CadetSeedInput } from '../shared/cadet.ts';
+import { regimentalKey, type CadetRecord, type CadetSeedInput } from './shared/cadet.ts';
 
 export type CadetDocument = CadetSeedInput & {
   regimentalNumberKey: string;
