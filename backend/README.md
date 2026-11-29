@@ -49,7 +49,7 @@ npm run start:dev
 - `npm run start` runs the compiled `dist/index.js`; run `npm run build` first.
 - `npm run start:dev` runs TypeScript directly without building.
 
-Requires Node.js 20.19.0 or newer.
+Requires Node.js 20.19.0 or newer. `typescript` and `@types/*` are listed in `dependencies` (not `devDependencies`) so `npm ci && npm run build` still works when the platform installs with `NODE_ENV=production` and omits dev dependencies.
 
 ## Deploying to a PaaS
 
