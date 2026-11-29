@@ -85,6 +85,14 @@ function insertedCountFromBulkError(error: unknown): number {
   return (error as { result?: { insertedCount?: number } }).result?.insertedCount ?? 0;
 }
 
+app.get('/', (_req, res) => {
+  res.json({ ok: true, service: 'ncc-id-card-api', health: '/api/health' });
+});
+
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });

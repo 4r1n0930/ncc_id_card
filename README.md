@@ -61,7 +61,7 @@ npm run start        # compiled backend
 
 - Frontend: deploy the `frontend/` folder; build with `npm run build`, output `frontend/dist`.
 - Backend: deploy the `backend/` folder; build with `npm ci && npm run build`, start with `npm run start`, output `backend/dist`. Requires Node.js >= 20.19.0. Build tooling is in `dependencies` so production-only installs can still compile.
-- On a PaaS, set `HOST=0.0.0.0`, use the platform-injected `PORT`, and configure `GET /api/health` as the health check.
+- On a PaaS, set `HOST=0.0.0.0`, use the platform-injected `PORT`, and configure `GET /api/health` as the health check; `/` and `/health` also return 200 for default probes.
 - The backend requires `API_TOKEN` on admin routes; set the same value as `VITE_API_TOKEN` in the frontend (bundled, so visible to browser users).
 - For separate hosts, set `VITE_API_URL=https://<api-host>/api` on the frontend and `CLIENT_ORIGIN=https://<frontend-host>` on the API.
 - Camera QR scanning requires HTTPS or localhost.

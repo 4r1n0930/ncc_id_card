@@ -30,7 +30,9 @@ Keep `QR_SECRET_KEY` stable; changing it invalidates every QR already issued. `M
 
 ## Health checks
 
-- `GET /api/health` — liveness, always returns 200 while the process is up. Configure this as the PaaS health check.
+- `GET|HEAD /` — returns 200 for platforms whose default probe checks the root path.
+- `GET /health` — liveness alias, always returns 200 while the process is up.
+- `GET /api/health` — liveness, always returns 200 while the process is up. Configure this as the PaaS health check when the platform allows a custom path.
 - `GET /api/ready` — readiness, pings MongoDB and returns 503 when the database is unreachable.
 - `GET /api/access/:code` — public QR lookup; all other `/api` routes require `x-api-token`.
 
