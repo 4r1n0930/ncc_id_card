@@ -12,10 +12,14 @@ cp .env.example .env
 Configure `.env`:
 
 ```bash
+PORT=5173
+HOST=localhost
 VITE_FORM_PASSWORD=your-strong-password
 VITE_API_URL=/api
 API_PROXY_TARGET=http://127.0.0.1:8787
 ```
+
+`PORT` and `HOST` bind the Vite dev/preview server; set `HOST=0.0.0.0` to expose it on the network. The API server has its own `PORT`/`HOST` in `backend/.env`.
 
 `VITE_*` variables are embedded in the client bundle. `VITE_FORM_PASSWORD` is a UI gate only, not server-side authentication.
 
