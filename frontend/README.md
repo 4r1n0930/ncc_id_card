@@ -16,12 +16,15 @@ PORT=5173
 HOST=localhost
 VITE_FORM_PASSWORD=your-strong-password
 VITE_API_URL=/api
+VITE_API_TOKEN=replace-with-the-backend-api-token
 API_PROXY_TARGET=http://127.0.0.1:8787
 ```
 
 `PORT` and `HOST` bind the Vite dev/preview server; set `HOST=0.0.0.0` to expose it on the network. The API server has its own `PORT`/`HOST` in `backend/.env`.
 
-`VITE_*` variables are embedded in the client bundle. `VITE_FORM_PASSWORD` is a UI gate only, not server-side authentication.
+`VITE_API_TOKEN` must match `API_TOKEN` on the backend; the frontend sends it as `x-api-token` on admin requests.
+
+`VITE_*` variables are embedded in the client bundle, so `VITE_API_TOKEN` is visible to browser users. `VITE_FORM_PASSWORD` is a UI gate only, not server-side authentication.
 
 For separate production hosting, set `VITE_API_URL=https://<api-host>/api` before building.
 

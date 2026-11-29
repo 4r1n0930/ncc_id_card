@@ -48,6 +48,11 @@ export function cadetsCollection(): Collection<CadetDocument> {
   return cadets;
 }
 
+export async function pingMongo(): Promise<void> {
+  if (!client) throw new Error('MongoDB is not connected.');
+  await client.db().admin().ping();
+}
+
 export async function closeMongo(): Promise<void> {
   if (!client) return;
   await client.close();

@@ -1,32 +1,75 @@
 import 'dotenv/config';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { MongoBulkWriteError } from 'mongodb';
-import {
-  regimentalKey,
-  validateCadetInput,
-  type CadetSeedInput,
-} from './shared/cadet.js';
-import { accessKey, decryptAccessCode, encryptAccessCode } from './accessCode.js';
+import { loadConfig } from './config.js';
+import { decryptAccessCode, encryptAccessCode } from './accessCode.js';
 import {
   cadetsCollection,
   closeMongo,
   connectToMongo,
   makeCadetDocument,
+  pingMongo,
   toCadetRecord,
 } from './db.js';
+import {
+  regimentalKey,
+  validateCadetInput,
+  type CadetSeedInput,
+} from './shared/cadet.js';
 
-const PORT = Number(process.env.PORT ?? 8787);
-const HOST = process.env.HOST?.trim() || '127.0.0.1';
-const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN ?? '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const config = (() => {
+  try {
+    return loadConfig();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+})();
+
+function tokenDigest(value: string): Buffer {
+  return createHash('sha256').update(value).digest();
+}
+
+function requireApiToken(req: Request, res: Response, next: NextFunction): void {
+  const provided = req.get('x-api-token');
+  if (!provided || !timingSafeEqual(tokenDigest(provided), tokenDigest(config.apiToken))) {
+    res.status(401).json({ error: 'Unauthorized.' });
+    return;
+  }
+  next();
+}
 
 const app = express();
 app.disable('x-powered-by');
-app.use(cors(CLIENT_ORIGINS.length > 0 ? { origin: CLIENT_ORIGINS } : {}));
+app.use(cors({
+  origin: config.clientOrigins.length > 0 ? config.clientOrigins : '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'x-api-token'],
+}));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '2mb' }));
+app.use((req, res, next) => {
+  const started = Date.now();
+  res.on('finish', () => {
+    const path = req.path.startsWith('/api/access/') ? '/api/access/:code' : req.path;
+    console.log(JSON.stringify({
+      event: 'request',
+      method: req.method,
+      path,
+      status: res.statusCode,
+      durationMs: Date.now() - started,
+    }));
+  });
+  next();
+});
 
 function isDuplicateKeyError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -43,10 +86,39 @@ function insertedCountFromBulkError(error: unknown): number {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, database: 'mongodb' });
+  res.json({ ok: true });
 });
 
-app.get('/api/cadets', async (req, res) => {
+app.get('/api/ready', async (_req, res) => {
+  try {
+    await pingMongo();
+    res.json({ ok: true, database: 'mongodb' });
+  } catch (error) {
+    console.error(JSON.stringify({
+      event: 'readiness_error',
+      message: error instanceof Error ? error.message : String(error),
+    }));
+    res.status(503).json({ ok: false, database: 'mongodb' });
+  }
+});
+
+app.get('/api/access/:code', async (req, res) => {
+  const value = decryptAccessCode(req.params.code);
+  if (!value) {
+    res.status(400).json({ error: 'Invalid QR code.' });
+    return;
+  }
+  const doc = await cadetsCollection().findOne({
+    regimentalNumberKey: regimentalKey(value),
+  });
+  if (!doc) {
+    res.status(404).json({ error: 'Cadet not found.' });
+    return;
+  }
+  res.json({ cadet: toCadetRecord(doc) });
+});
+
+app.get('/api/cadets', requireApiToken, async (req, res) => {
   const requested = Number(req.query.limit);
   const limit = Number.isFinite(requested)
     ? Math.min(Math.max(Math.trunc(requested), 1), 500)
@@ -61,9 +133,9 @@ app.get('/api/cadets', async (req, res) => {
   res.json({ cadets: docs.map(toCadetRecord) });
 });
 
-app.get('/api/cadets/:key', async (req, res) => {
+app.get('/api/cadets/:key', requireApiToken, async (req, res) => {
   const doc = await cadetsCollection().findOne({
-    regimentalNumberKey: regimentalKey(req.params.key),
+    regimentalNumberKey: regimentalKey(String(req.params.key)),
   });
   if (!doc) {
     res.status(404).json({ error: 'Cadet not found.' });
@@ -72,9 +144,9 @@ app.get('/api/cadets/:key', async (req, res) => {
   res.json({ cadet: toCadetRecord(doc) });
 });
 
-app.get('/api/cadets/:key/access-code', async (req, res) => {
+app.get('/api/cadets/:key/access-code', requireApiToken, async (req, res) => {
   const doc = await cadetsCollection().findOne(
-    { regimentalNumberKey: regimentalKey(req.params.key) },
+    { regimentalNumberKey: regimentalKey(String(req.params.key)) },
     { projection: { regimentalNumber: 1 } },
   );
   if (!doc) {
@@ -84,7 +156,7 @@ app.get('/api/cadets/:key/access-code', async (req, res) => {
   res.json({ code: encryptAccessCode(doc.regimentalNumber) });
 });
 
-app.post('/api/access-codes', async (req, res) => {
+app.post('/api/access-codes', requireApiToken, async (req, res) => {
   const body = req.body as { keys?: unknown };
   if (!Array.isArray(body.keys) || body.keys.some((key) => typeof key !== 'string')) {
     res.status(400).json({ error: 'keys must be an array of regimental numbers.' });
@@ -108,23 +180,7 @@ app.post('/api/access-codes', async (req, res) => {
   res.json({ codes });
 });
 
-app.get('/api/access/:code', async (req, res) => {
-  const value = decryptAccessCode(req.params.code);
-  if (!value) {
-    res.status(400).json({ error: 'Invalid QR code.' });
-    return;
-  }
-  const doc = await cadetsCollection().findOne({
-    regimentalNumberKey: regimentalKey(value),
-  });
-  if (!doc) {
-    res.status(404).json({ error: 'Cadet not found.' });
-    return;
-  }
-  res.json({ cadet: toCadetRecord(doc) });
-});
-
-app.post('/api/cadets', async (req, res) => {
+app.post('/api/cadets', requireApiToken, async (req, res) => {
   const validation = validateCadetInput(req.body);
   if (!validation.ok) {
     res.status(400).json({ error: 'Invalid cadet data.', issues: validation.issues });
@@ -144,7 +200,7 @@ app.post('/api/cadets', async (req, res) => {
   }
 });
 
-app.put('/api/cadets/:key', async (req, res) => {
+app.put('/api/cadets/:key', requireApiToken, async (req, res) => {
   const validation = validateCadetInput(req.body);
   if (!validation.ok) {
     res.status(400).json({ error: 'Invalid cadet data.', issues: validation.issues });
@@ -154,7 +210,7 @@ app.put('/api/cadets/:key', async (req, res) => {
   const collection = cadetsCollection();
   try {
     const result = await collection.updateOne(
-      { regimentalNumberKey: regimentalKey(req.params.key) },
+      { regimentalNumberKey: regimentalKey(String(req.params.key)) },
       {
         $set: {
           ...validation.value,
@@ -183,9 +239,9 @@ app.put('/api/cadets/:key', async (req, res) => {
   }
 });
 
-app.delete('/api/cadets/:key', async (req, res) => {
+app.delete('/api/cadets/:key', requireApiToken, async (req, res) => {
   const result = await cadetsCollection().deleteOne({
-    regimentalNumberKey: regimentalKey(req.params.key),
+    regimentalNumberKey: regimentalKey(String(req.params.key)),
   });
   if (result.deletedCount === 0) {
     res.status(404).json({ error: 'Cadet not found.' });
@@ -194,7 +250,7 @@ app.delete('/api/cadets/:key', async (req, res) => {
   res.json({ deleted: result.deletedCount });
 });
 
-app.post('/api/cadets/import', async (req, res) => {
+app.post('/api/cadets/import', requireApiToken, async (req, res) => {
   const body = req.body as { cadets?: unknown; replace?: unknown };
   if (!Array.isArray(body.cadets)) {
     res.status(400).json({ error: 'cadets must be an array.' });
@@ -288,7 +344,7 @@ app.post('/api/cadets/import', async (req, res) => {
   });
 });
 
-app.delete('/api/cadets', async (_req, res) => {
+app.delete('/api/cadets', requireApiToken, async (_req, res) => {
   const result = await cadetsCollection().deleteMany({});
   res.json({ deleted: result.deletedCount });
 });
@@ -302,18 +358,23 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ error: 'Invalid JSON body.' });
     return;
   }
-  console.error('API error:', error);
+  console.error(JSON.stringify({
+    event: 'api_error',
+    message: error instanceof Error ? error.message : String(error),
+  }));
   res.status(500).json({ error: 'Internal server error.' });
 });
 
-async function main() {
-  try {
-    accessKey();
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason);
+  process.exit(1);
+});
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught exception:', error);
+  process.exit(1);
+});
 
+async function main() {
   try {
     await connectToMongo();
   } catch (error) {
@@ -323,16 +384,38 @@ async function main() {
     process.exit(1);
   }
 
-  const server = app.listen(PORT, HOST, () => {
-    console.log(`NCC cadet API listening on http://${HOST}:${PORT}`);
-    console.log(`MongoDB database: ${process.env.MONGODB_DB?.trim() || 'ncc_cadets'}`);
+  const server = app.listen(config.port, config.host, () => {
+    console.log(JSON.stringify({
+      event: 'listening',
+      host: config.host,
+      port: config.port,
+      database: config.dbName,
+    }));
   });
 
+  let shuttingDown = false;
   const shutdown = (signal: string) => {
-    console.log(`\n${signal} received, shutting down...`);
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal} received, shutting down...`);
+
+    const forceExit = setTimeout(() => {
+      console.error('Shutdown timed out; forcing exit.');
+      server.closeAllConnections?.();
+      process.exit(1);
+    }, 10_000);
+    forceExit.unref();
+
     server.close(() => {
-      void closeMongo().finally(() => process.exit(0));
+      clearTimeout(forceExit);
+      void closeMongo()
+        .then(() => process.exit(0))
+        .catch((error) => {
+          console.error('Error closing MongoDB:', error);
+          process.exit(1);
+        });
     });
+    server.closeIdleConnections?.();
   };
 
   process.on('SIGINT', () => shutdown('SIGINT'));
