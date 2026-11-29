@@ -37,6 +37,6 @@ npm run typecheck
 npm run build
 ```
 
-`npm run build` outputs `dist/`. Camera QR scanning requires HTTPS or localhost.
+`npm run build` outputs `dist/`. Camera QR scanning requires HTTPS or localhost. `typescript`, `vite`, and `@types/*` are listed in `dependencies` so builds also work when the platform omits dev dependencies.
 
 `src/shared/cadet.ts` is a local copy of the cadet types and validation used by the frontend.
