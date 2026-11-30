@@ -28,6 +28,10 @@ API_PROXY_TARGET=http://127.0.0.1:8787
 
 For separate production hosting, set `VITE_API_URL=https://<api-host>/api` before building. `VITE_*` values are baked at build time, so Vercel/Netlify must set them before the production build and rebuild after any change.
 
+Clean SPA URLs (`/admin`, `/scan`, `/scan/result/<code>`) need a fallback to `/index.html`. Netlify uses `public/_redirects`, Vercel uses `vercel.json`, and Render Static Sites need a rewrite from `/*` to `/index.html` with HTTP 200.
+
+The scanned result route displays `public/ncc-id-card.html` in an iframe and injects the cadet record from MongoDB. Admin form photos are uploaded through the backend to Cloudinary; CSV imports can include `photo_url` and `photo_public_id`, while `photo_name` remains a legacy label.
+
 On Render free tier, the API can take ~15-20s to wake after inactivity. Add an UptimeRobot HTTP(S) monitor for `https://<api-host>/api/health` every 5 minutes (expect 200). The frontend retries GET requests on network failures and 502/503/504 responses; writes are never retried automatically.
 
 ## Commands

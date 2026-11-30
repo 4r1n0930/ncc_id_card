@@ -16,6 +16,8 @@ export const CSV_HEADERS = [
   'emergency_contact',
   'residential_address',
   'photo_name',
+  'photo_url',
+  'photo_public_id',
 ] as const;
 
 type CsvField =
@@ -32,7 +34,9 @@ type CsvField =
   | 'contactNo'
   | 'emergencyContact'
   | 'residentialAddress'
-  | 'photoName';
+  | 'photoName'
+  | 'photoUrl'
+  | 'photoPublicId';
 
 const HEADER_ALIASES: Record<string, CsvField> = {
   unit: 'unit',
@@ -66,6 +70,8 @@ const HEADER_ALIASES: Record<string, CsvField> = {
   address: 'residentialAddress',
   photofilename: 'photoName',
   photoname: 'photoName',
+  photourl: 'photoUrl',
+  photopublicid: 'photoPublicId',
 };
 
 const REQUIRED_FIELDS: CsvField[] = [
@@ -246,6 +252,8 @@ export function parseCadetCsv(text: string): CsvParseResult {
       emergencyContact,
       residentialAddress: values.get('residentialAddress') ?? '',
       photoName: (values.get('photoName') ?? '').trim() || null,
+      photoUrl: (values.get('photoUrl') ?? '').trim() || null,
+      photoPublicId: (values.get('photoPublicId') ?? '').trim() || null,
     });
   }
 

@@ -16,6 +16,8 @@ const FIELDS: { key: keyof CadetModel; label: string; full?: boolean; date?: boo
   { key: 'fatherGuardianName', label: "Father's / Guardian's Name", full: true },
   { key: 'dateOfBirth', label: 'Date of Birth', date: true },
   { key: 'photoName', label: 'Photo Name' },
+  { key: 'photoUrl', label: 'Photo URL', full: true },
+  { key: 'photoPublicId', label: 'Photo Public ID', full: true },
   { key: 'contactNo', label: 'Contact No.' },
   { key: 'emergencyContact', label: 'Emergency Contact' },
   { key: 'residentialAddress', label: 'Residential Address', full: true },

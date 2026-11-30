@@ -1,9 +1,6 @@
-type HomeProps = {
-  onAdmin: () => void;
-  onScan: () => void;
-};
+import { Link } from 'react-router-dom';
 
-export default function Home({ onAdmin, onScan }: HomeProps) {
+export default function Home() {
   return (
     <main className="page home">
       <div className="card">
@@ -13,7 +10,7 @@ export default function Home({ onAdmin, onScan }: HomeProps) {
         </header>
 
         <div className="home-grid">
-          <button type="button" className="home-tile" onClick={onAdmin}>
+          <Link to="/admin" className="home-tile">
             <span className="home-icon">
               <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="4" y="10" width="16" height="11" rx="2" />
@@ -23,9 +20,9 @@ export default function Home({ onAdmin, onScan }: HomeProps) {
             </span>
             <span className="home-title">Admin Access</span>
             <span className="home-text">Register cadets, import a CSV, and manage records.</span>
-          </button>
+          </Link>
 
-          <button type="button" className="home-tile" onClick={onScan}>
+          <Link to="/scan" className="home-tile">
             <span className="home-icon">
               <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />
@@ -37,7 +34,7 @@ export default function Home({ onAdmin, onScan }: HomeProps) {
             </span>
             <span className="home-title">Scan QR</span>
             <span className="home-text">Scan a cadet QR code to view their details.</span>
-          </button>
+          </Link>
         </div>
       </div>
     </main>

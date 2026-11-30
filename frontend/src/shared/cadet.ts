@@ -16,6 +16,8 @@ export interface CadetSeedInput {
   emergencyContact: string;
   residentialAddress: string;
   photoName: string | null;
+  photoUrl: string | null;
+  photoPublicId: string | null;
 }
 
 export interface CadetRecord extends CadetSeedInput {
@@ -54,6 +56,8 @@ const MAX_LENGTHS: Partial<Record<CadetField, number>> = {
   fatherGuardianName: 120,
   residentialAddress: 500,
   photoName: 255,
+  photoUrl: 1000,
+  photoPublicId: 255,
 };
 
 function asString(value: unknown): string {
@@ -64,6 +68,17 @@ function isIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function isCloudinaryUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:'
+      && url.hostname === 'res.cloudinary.com'
+      && url.pathname.includes('/image/upload/');
+  } catch {
+    return false;
+  }
 }
 
 export function regimentalKey(value: string): string {
@@ -93,9 +108,15 @@ export function validateCadetInput(
     emergencyContact: asString(raw.emergencyContact),
     residentialAddress: asString(raw.residentialAddress),
     photoName: asString(raw.photoName) || null,
+    photoUrl: asString(raw.photoUrl) || null,
+    photoPublicId: asString(raw.photoPublicId) || null,
   };
 
   const issues: CadetValidationIssue[] = [];
+
+  if (value.photoUrl && !isCloudinaryUrl(value.photoUrl)) {
+    issues.push({ field: 'photoUrl', message: 'photoUrl must be an HTTPS Cloudinary image URL.' });
+  }
 
   for (const field of REQUIRED_FIELDS) {
     if (!value[field]) issues.push({ field, message: `${field} is required.` });

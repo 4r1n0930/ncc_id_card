@@ -1,5 +1,5 @@
 import type { CadetModel } from '../models/cadet';
-import type { CadetRecord } from '../types/cadet';
+import type { CadetRecord, UploadedPhoto } from '../types/cadet';
 
 const configuredBase = import.meta.env.VITE_API_URL?.trim();
 const API_BASE = (configuredBase ? configuredBase : '/api').replace(/\/+$/, '');
@@ -51,7 +51,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
-    if (init?.body) headers.set('Content-Type', 'application/json');
+    if (init?.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     const apiToken = import.meta.env.VITE_API_TOKEN?.trim();
     if (apiToken) headers.set('x-api-token', apiToken);
 
@@ -85,6 +85,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   throw new Error(`Could not reach the cadet API at ${target}. Please retry.`);
+}
+
+export async function uploadPhoto(file: File): Promise<UploadedPhoto> {
+  const body = new FormData();
+  body.append('photo', file);
+  const payload = await request<{ photo: UploadedPhoto }>('/uploads/photo', {
+    method: 'POST',
+    body,
+  });
+  return payload.photo;
 }
 
 export async function listCadets(): Promise<CadetRecord[]> {

@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
 
 export default function QrScanner({ onDetected }: { onDetected: (code: string) => void }) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const videoHostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState('Starting camera...');
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const host = videoHostRef.current;
+    if (!host) return;
 
     const video = document.createElement('video');
     video.className = 'scanner-video';
     video.autoplay = true;
     video.muted = true;
     video.playsInline = true;
-    container.appendChild(video);
+    host.appendChild(video);
 
     let active = true;
     let done = false;
@@ -61,7 +61,16 @@ export default function QrScanner({ onDetected }: { onDetected: (code: string) =
         <p>Point your camera at a cadet QR code.</p>
       </header>
       <div className="form">
-        <div ref={containerRef} className="scanner-frame" />
+        <div className="scanner-frame">
+          <div ref={videoHostRef} className="scanner-video-host" />
+          <div className="scanner-guide" aria-hidden="true">
+            <span className="scan-corner scan-corner-tl" />
+            <span className="scan-corner scan-corner-tr" />
+            <span className="scan-corner scan-corner-bl" />
+            <span className="scan-corner scan-corner-br" />
+            <span className="scan-line" />
+          </div>
+        </div>
         <div className="alert alert-info">{status}</div>
       </div>
     </div>

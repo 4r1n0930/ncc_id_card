@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { getAccessCodes, seedCadets } from '../lib/db';
 import { CSV_HEADERS, CSV_TEMPLATE, parseCadetCsv, type CsvParseError } from '../lib/csv';
-import { checkFormPassword, isFormPasswordConfigured } from '../lib/formPassword';
 import type { CadetModel } from '../models/cadet';
 
 type MessageType = 'info' | 'success' | 'error';
@@ -11,7 +10,6 @@ export default function CsvImport({ onImported }: { onImported: () => void | Pro
   const [records, setRecords] = useState<CadetModel[]>([]);
   const [errors, setErrors] = useState<CsvParseError[]>([]);
   const [replace, setReplace] = useState(false);
-  const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<MessageType>('info');
   const [seeding, setSeeding] = useState(false);
@@ -42,16 +40,6 @@ export default function CsvImport({ onImported }: { onImported: () => void | Pro
 
   const onSeed = async () => {
     if (records.length === 0) return;
-    if (!isFormPasswordConfigured()) {
-      setMessage('Form password is not configured.');
-      setMessageType('error');
-      return;
-    }
-    if (!checkFormPassword(password)) {
-      setMessage('Incorrect password.');
-      setMessageType('error');
-      return;
-    }
 
     setSeeding(true);
     try {
@@ -60,7 +48,6 @@ export default function CsvImport({ onImported }: { onImported: () => void | Pro
       setRecords([]);
       setErrors([]);
       setFileName('');
-      setPassword('');
       if (fileRef.current) fileRef.current.value = '';
       await onImported();
       try {
@@ -107,17 +94,6 @@ export default function CsvImport({ onImported }: { onImported: () => void | Pro
               <label htmlFor="csv-file">CSV file</label>
               <input ref={fileRef} id="csv-file" type="file" accept=".csv,text/csv" onChange={onFile} />
               {fileName && <div className="hint">Selected: {fileName}</div>}
-            </div>
-            <div className="field full">
-              <label htmlFor="csv-password">Form Password *</label>
-              <input
-                id="csv-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="off"
-                placeholder="Enter the form password"
-              />
             </div>
             <div className="field full">
               <label className="checkbox">

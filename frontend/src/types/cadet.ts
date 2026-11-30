@@ -2,9 +2,14 @@ import type { CadetSeedInput } from '../shared/cadet';
 
 export type { CadetRecord, CadetSeedInput } from '../shared/cadet';
 
-export interface CadetFormData extends Omit<CadetSeedInput, 'photoName'> {
+export interface CadetFormData extends Omit<CadetSeedInput, 'photoName' | 'photoUrl' | 'photoPublicId'> {
   photograph: File | null;
-  formPassword: string;
+}
+
+export interface UploadedPhoto {
+  url: string;
+  publicId: string;
+  name: string;
 }
 
 export const defaultCadetForm: CadetFormData = {
@@ -22,5 +27,4 @@ export const defaultCadetForm: CadetFormData = {
   emergencyContact: '',
   residentialAddress: '',
   photograph: null,
-  formPassword: '',
 };

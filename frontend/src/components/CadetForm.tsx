@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { BLOOD_GROUPS, RANKS } from '../shared/cadet';
-import { addCadet, getAccessCode } from '../lib/db';
-import { checkFormPassword, isFormPasswordConfigured } from '../lib/formPassword';
+import { addCadet, getAccessCode, uploadPhoto } from '../lib/db';
 import { toCadetModel } from '../models/cadet';
 import { defaultCadetForm, type CadetFormData } from '../types/cadet';
 
@@ -10,7 +9,7 @@ function validate(data: CadetFormData) {
   const required: (keyof CadetFormData)[] = [
     'unit', 'purposeOfIssue', 'rank', 'bloodGroup', 'name', 'regimentalNumber',
     'validFrom', 'validTill', 'fatherGuardianName', 'dateOfBirth', 'contactNo',
-    'emergencyContact', 'residentialAddress', 'formPassword',
+    'emergencyContact', 'residentialAddress',
   ];
   for (const key of required) {
     const val = data[key];
@@ -20,17 +19,12 @@ function validate(data: CadetFormData) {
   if (data.emergencyContact && !/^\d{10}$/.test(data.emergencyContact)) errors.emergencyContact = 'Enter 10 digits';
   if (data.validFrom && data.validTill && data.validTill < data.validFrom) errors.validTill = 'Must be after Valid From';
   if (!data.photograph) errors.photograph = 'Photograph is required';
-  if (data.formPassword.trim()) {
-    if (!isFormPasswordConfigured()) errors.formPassword = 'Form password is not configured';
-    else if (!checkFormPassword(data.formPassword)) errors.formPassword = 'Incorrect password';
-  }
   return errors;
 }
 
 export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<void> }) {
   const [data, setData] = useState<CadetFormData>(defaultCadetForm);
   const [errors, setErrors] = useState<Partial<Record<keyof CadetFormData, string>>>({});
-  const [submitted, setSubmitted] = useState<CadetFormData | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +47,10 @@ export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<
 
     setSaving(true);
     try {
-      const model = toCadetModel(data);
+      const photograph = data.photograph;
+      if (!photograph) return;
+      const photo = await uploadPhoto(photograph);
+      const model = toCadetModel(data, photo);
       const result = await addCadet(model);
       if (!result.ok) {
         if (result.error.toLowerCase().includes('already exists')) {
@@ -64,7 +61,6 @@ export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<
         return;
       }
 
-      setSubmitted(data);
       await onSaved?.();
       try {
         const code = await getAccessCode(model.regimentalNumber);
@@ -87,7 +83,6 @@ export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<
   const onReset = () => {
     setData(defaultCadetForm);
     setErrors({});
-    setSubmitted(null);
     setFeedback(null);
   };
 
@@ -165,22 +160,6 @@ export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<
           </div>
         </section>
 
-        <section className="section">
-          <h2>Authorization</h2>
-          <div className="grid">
-            <Field label="Form Password *" error={errors.formPassword} hint="Required to submit cadet details.">
-              <input
-                type="password"
-                value={data.formPassword}
-                onChange={setField('formPassword')}
-                autoComplete="off"
-                placeholder="Enter form password"
-                required
-              />
-            </Field>
-          </div>
-        </section>
-
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? 'Saving...' : 'Save Cadet Details'}
@@ -190,13 +169,6 @@ export default function CadetForm({ onSaved }: { onSaved?: () => void | Promise<
 
         {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.message}</div>}
       </form>
-
-      {submitted && (
-        <div className="preview" aria-live="polite">
-          <h2>Captured Details</h2>
-          <pre>{JSON.stringify({ ...submitted, formPassword: '[redacted]', photograph: submitted.photograph?.name ?? null }, null, 2)}</pre>
-        </div>
-      )}
     </div>
   );
 }
