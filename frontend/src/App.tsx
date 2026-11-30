@@ -107,7 +107,8 @@ export default function App() {
 
         {dbError && (
           <div className="alert alert-error">
-            {dbError} Make sure the API server is running (npm run dev).
+            {dbError}
+            {import.meta.env.DEV && ' Make sure the API server is running (npm run dev).'}
           </div>
         )}
 

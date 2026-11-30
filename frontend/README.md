@@ -26,7 +26,9 @@ API_PROXY_TARGET=http://127.0.0.1:8787
 
 `VITE_*` variables are embedded in the client bundle, so `VITE_API_TOKEN` is visible to browser users. `VITE_FORM_PASSWORD` is a UI gate only, not server-side authentication.
 
-For separate production hosting, set `VITE_API_URL=https://<api-host>/api` before building.
+For separate production hosting, set `VITE_API_URL=https://<api-host>/api` before building. `VITE_*` values are baked at build time, so Vercel/Netlify must set them before the production build and rebuild after any change.
+
+On Render free tier, the API can take ~15-20s to wake after inactivity. Add an UptimeRobot HTTP(S) monitor for `https://<api-host>/api/health` every 5 minutes (expect 200). The frontend retries GET requests on network failures and 502/503/504 responses; writes are never retried automatically.
 
 ## Commands
 

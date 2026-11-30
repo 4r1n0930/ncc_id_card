@@ -31,31 +31,60 @@ function errorMessage(payload: unknown, status: number): string {
   return `Request failed with status ${status}.`;
 }
 
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const RETRY_DELAYS_MS = [1000, 2000];
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function safePath(path: string): string {
+  return path.startsWith('/access/') ? '/access/:code' : path;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  headers.set('Accept', 'application/json');
-  if (init?.body) headers.set('Content-Type', 'application/json');
-  const apiToken = import.meta.env.VITE_API_TOKEN?.trim();
-  if (apiToken) headers.set('x-api-token', apiToken);
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const retryable = method === 'GET';
+  const attempts = retryable ? RETRY_DELAYS_MS.length + 1 : 1;
+  const target = `${API_BASE}${safePath(path)}`;
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  } catch {
-    throw new Error('Could not reach the cadet API. Is the server running?');
-  }
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const headers = new Headers(init?.headers);
+    headers.set('Accept', 'application/json');
+    if (init?.body) headers.set('Content-Type', 'application/json');
+    const apiToken = import.meta.env.VITE_API_TOKEN?.trim();
+    if (apiToken) headers.set('x-api-token', apiToken);
 
-  const contentType = response.headers.get('content-type') ?? '';
-  const payload: unknown = contentType.includes('application/json')
-    ? await response.json().catch(() => null)
-    : null;
-  if (!response.ok) {
-    if (payload === null && response.status >= 500) {
-      throw new Error('Could not reach the cadet API. Is the server running?');
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    } catch (error) {
+      if (retryable && attempt < attempts - 1) {
+        await wait(RETRY_DELAYS_MS[attempt]);
+        continue;
+      }
+      const detail = error instanceof Error ? error.message : 'Network error.';
+      throw new Error(`Could not reach the cadet API at ${target}. ${detail}`);
     }
-    throw new Error(errorMessage(payload, response.status));
+
+    const contentType = response.headers.get('content-type') ?? '';
+    const payload: unknown = contentType.includes('application/json')
+      ? await response.json().catch(() => null)
+      : null;
+    if (!response.ok) {
+      if (retryable && RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) {
+        await wait(RETRY_DELAYS_MS[attempt]);
+        continue;
+      }
+      if (payload === null && response.status >= 500) {
+        throw new Error(`Cadet API returned ${response.status} at ${target}. Please retry.`);
+      }
+      throw new Error(errorMessage(payload, response.status));
+    }
+    return payload as T;
   }
-  return payload as T;
+
+  throw new Error(`Could not reach the cadet API at ${target}. Please retry.`);
 }
 
 export async function listCadets(): Promise<CadetRecord[]> {

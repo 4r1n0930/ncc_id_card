@@ -64,6 +64,7 @@ npm run start        # compiled backend
 - On a PaaS, set `HOST=0.0.0.0`, use the platform-injected `PORT`, and configure `GET /api/health` as the health check; `/` and `/health` also return 200 for default probes.
 - The backend requires `API_TOKEN` on admin routes; set the same value as `VITE_API_TOKEN` in the frontend (bundled, so visible to browser users).
 - For separate hosts, set `VITE_API_URL=https://<api-host>/api` on the frontend and `CLIENT_ORIGIN=https://<frontend-host>` on the API.
+- Render free services sleep after inactivity. Add an UptimeRobot HTTP(S) monitor for `https://<api-host>/api/health` every 5 minutes (expect 200) to keep the API warm. The frontend also retries idempotent GETs on network errors and 502/503/504 responses.
 - Camera QR scanning requires HTTPS or localhost.
 
 ## CSV import
